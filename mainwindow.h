@@ -2,7 +2,8 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-
+#include <QSqlDatabase>
+#include <Q
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -17,7 +18,12 @@ public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+    void connectDatabase();
+    void showDatabase(QString table="Users");
+
 private:
     Ui::MainWindow *ui;
+
+    QSqlDatabase db;
 };
 #endif // MAINWINDOW_H
