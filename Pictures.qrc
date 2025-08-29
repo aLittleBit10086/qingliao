@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/pics">
+        <file>pictures/kuailiao.png</file>
+    </qresource>
+</RCC>
