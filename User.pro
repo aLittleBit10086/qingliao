@@ -1,4 +1,4 @@
-QT       += core gui
+QT       += core gui network
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -11,15 +11,15 @@ CONFIG += c++17
 SOURCES += \
     login.cpp \
     main.cpp \
-    mainwindow.cpp
+    userMainWindow.cpp
 
 HEADERS += \
     login.h \
-    mainwindow.h
+    userMainWindow.h
 
 FORMS += \
     login.ui \
-    mainwindow.ui
+    userMainWindow.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
