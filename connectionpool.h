@@ -22,6 +22,7 @@ private:
     QQueue<QSqlDatabase> pool;//连接池
     quint32 maxConnect=300;//最大连接数
     QMutex mutex;//互斥锁
+    static int dbNum;//数据库名
 };
 
 

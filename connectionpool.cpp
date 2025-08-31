@@ -1,6 +1,7 @@
 #include "connectionpool.h"
 
 connectionPool* connectionPool::instanse = nullptr;
+int connectionPool::dbNum=1;
 
 connectionPool::connectionPool()//构造
 {
@@ -15,6 +16,8 @@ connectionPool::connectionPool()//构造
         qDebug()<<"数据库打开失败"<<error.text();
     }else{
         QSqlQuery query(db);
+        if(!query.exec("USE `kuailiao_db`;"))
+            return;
         //创建Users表
         query.exec("CREATE TABLE IF NOT EXISTS Users("
                    "`qq_number` VARCHAR(20) PRIMARY KEY,"
@@ -23,36 +26,36 @@ connectionPool::connectionPool()//构造
                    "`nickname` VARCHAR(50),"
                    "`signature` TEXT,"
                    "`gender` varchar(10) CHECK(gender IN('男','女','其他')),"
-                   "`question` varchar(255)"
-                   "`answer` varchar(255))"
+                   "`question` varchar(255),"
+                   "`answer` varchar(255));"
                 );
         if(query.lastError().isValid())
             qDebug()<<"Users表出错:"<<query.lastError().text();
         //创建Friends表
         query.exec("CREATE TABLE IF NOT EXISTS Friends("
-                   "`friendship_id`  integer primary key AUTO_INCREMENT PRIMARY KEY,"
+                   "`friendship_id` integer AUTO_INCREMENT PRIMARY KEY,"
                    "`user_id` VARCHAR(20),"
                    "`friend_id` VARCHAR(20),"
                    "FOREIGN KEY(user_id) REFERENCES Users(qq_number) ON DELETE CASCADE,"
-                   "FOREIGN KEY(friend_id) REFERENCES Users(qq_number) ON DELETE CASCADE"
+                   "FOREIGN KEY(friend_id) REFERENCES Users(qq_number) ON DELETE CASCADE);"
                    );
         if(query.lastError().isValid())
             qDebug()<<"Friends表出错:"<<query.lastError().text();
         //创建FriendRequests表
         query.exec("CREATE TABLE IF NOT EXISTS FriendRequests("
-                   "`request_id`  integer primary key AUTO_INCREMENT PRIMARY KEY,"
+                   "`request_id` integer AUTO_INCREMENT PRIMARY KEY,"
                    "`sender_id` VARCHAR(20),"
                    "`receiver_id` VARCHAR(20),"
                    "`status` VARCHAR(20) CHECK(status IN('pending','accepted','rejected')),"
                    "`time` timestamp,"
                    "FOREIGN KEY(sender_id) REFERENCES Users(qq_number) ON DELETE CASCADE,"
-                   "FOREIGN KEY(receiver_id) REFERENCES Users(qq_number) ON DELETE CASCADE"
+                   "FOREIGN KEY(receiver_id) REFERENCES Users(qq_number) ON DELETE CASCADE);"
                    );
         if(query.lastError().isValid())
             qDebug()<<"FriendRequests表出错:"<<query.lastError().text();
         //创建Messages表
         query.exec("CREATE TABLE IF NOT EXISTS Messages("
-                   "`message_id`  integer AUTO_INCREMENT PRIMARY KEY,"
+                   "`message_id` integer AUTO_INCREMENT PRIMARY KEY,"
                    "`sender_id` VARCHAR(20),"
                    "`receiver_id` VARCHAR(20),"
                    "`context` longtext,"
@@ -61,7 +64,7 @@ connectionPool::connectionPool()//构造
                    "`filename` varchar(20),"
                    "`time` timestamp,"
                    "FOREIGN KEY(sender_id) REFERENCES Users(qq_number) ON DELETE CASCADE,"
-                   "FOREIGN KEY(receiver_id) REFERENCES Users(qq_number) ON DELETE CASCADE"
+                   "FOREIGN KEY(receiver_id) REFERENCES Users(qq_number) ON DELETE CASCADE);"
                    );
         if(query.lastError().isValid())
             qDebug()<<"Messages表出错:"<<query.lastError().text();
@@ -75,6 +78,8 @@ connectionPool::~connectionPool()//析构
         QSqlDatabase database=pool.dequeue();
         database.close();
     }
+    if(instanse!=nullptr)
+        delete instanse;
 }
 
 connectionPool* connectionPool::getInstanse()//单例模式
@@ -98,7 +103,7 @@ QSqlDatabase connectionPool::getConnection()
             return getConnection();
         }
     }else if(pool.size()<maxConnect){
-        QSqlDatabase db=QSqlDatabase::addDatabase("QMYSQL");
+        QSqlDatabase db=QSqlDatabase::addDatabase("QMYSQL",QString::number(dbNum++));
         db.setHostName("192.168.2.215");
         db.setPort(3306);
         db.setUserName("root");
@@ -127,5 +132,4 @@ void connectionPool::releaseConnection(QSqlDatabase &database)
     else{
         database.close();
     }
-
 }
