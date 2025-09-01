@@ -16,16 +16,20 @@
 #include <QReadLocker>
 #include <QMutexLocker>
 #include <QMutex>
+#include <QRandomGenerator64>
 
 class ClientHander : public QThread
 {
     Q_OBJECT
 public:
     explicit ClientHander(QTcpSocket* socket,serverMainWindow* server,connectionPool* pol);
+    ~ClientHander();
 
     void do_readyRead();
 
-    void login(QJsonObject obj);
+    void login(QJsonObject& obj);//客户端登录请求
+
+    void regis(QJsonObject& obj);//客户端注册请求
 private:
     QTcpSocket* socket=nullptr;
     serverMainWindow* server=nullptr;
@@ -35,8 +39,7 @@ private:
     QSqlDatabase db;
     QSqlQuery query;
     connectionPool* pool;
-    QReadWriteLock lock;
-    QMutex mutex;
+    QMutex mutex;//数据库锁
 
 signals:
 

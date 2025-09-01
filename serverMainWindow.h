@@ -8,6 +8,9 @@
 #include <QTcpSocket>
 #include <QSqlQuery>
 #include <QHash>
+#include <QReadWriteLock>
+#include <QReadLocker>
+#include <QWriteLocker>
 #include "connectionpool.h"
 
 class ClientHander;
@@ -32,7 +35,9 @@ public:
 
     void insert_hash(QString qq_num,ClientHander* hand);//存入线程池
 
-    ClientHander* contain_hash(QString accont);//线程池检查
+    ClientHander* contain_hash(QString accont);//从线程池中检查
+
+    void remove_hash(QString accont);//从线程池中删除
 private slots:
     void on_pushButton_startServer_clicked();//开启服务器
 
@@ -41,13 +46,13 @@ private slots:
 
 private:
     Ui::serverMainWindow *ui;
-
     QSqlDatabase db;
-    QSqlQuery query;
     QTcpServer tcpServer;
     QTcpSocket* tcpSocket;
     QSqlTableModel tableModel;
     connectionPool* pool;
     QHash<QString,ClientHander*> clientHander;//线程池
+
+    QReadWriteLock lock;//读写锁
 };
 #endif // SERVERMAINWINDOW_H
