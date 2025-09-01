@@ -11,14 +11,20 @@ CONFIG += c++17
 SOURCES += \
     login.cpp \
     main.cpp \
+    register.cpp \
+    registersucess.cpp \
     userMainWindow.cpp
 
 HEADERS += \
     login.h \
+    register.h \
+    registersucess.h \
     userMainWindow.h
 
 FORMS += \
     login.ui \
+    register.ui \
+    registersucess.ui \
     userMainWindow.ui
 
 # Default rules for deployment.

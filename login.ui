@@ -161,6 +161,7 @@ QGroupBox{
         </property>
         <property name="font">
          <font>
+          <family>华文隶书</family>
           <pointsize>12</pointsize>
          </font>
         </property>
@@ -213,6 +214,7 @@ color:grey;
         </property>
         <property name="font">
          <font>
+          <family>华文隶书</family>
           <pointsize>12</pointsize>
          </font>
         </property>

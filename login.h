@@ -10,7 +10,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageBox>
-
+#include <QBuffer>
+#include <QRegularExpression>
+#include <QRegularExpressionValidator>
+#include "registersucess.h"
 namespace Ui {
 class LogIn;
 }
@@ -27,7 +30,10 @@ public:
 
     void setAppGradient();//设置背景渐变
 
+    void setRegularExpression();
+
     bool tcpConnect();//连接服务端
+
 private:
     Ui::LogIn *ui;
 
@@ -38,6 +44,9 @@ private:
     QJsonDocument jsonDoc;
     QByteArray array;
     QTcpSocket socket;
+    QRegularExpressionValidator* validator=nullptr;
+
+    RegisterSucess* registerSucess=nullptr;//注册成功提示
 private slots:
     void gradient_timer_TimeOut();
 
@@ -45,7 +54,8 @@ private slots:
     void on_pushButton_login_clicked();//登录
 
     void do_readyRead();//接收服务端数据
-    void do_connected();//连接服务端成功
+
+    void on_pushButton_register_clicked();//注册
 
 protected:
     void paintEvent(QPaintEvent *event) override;

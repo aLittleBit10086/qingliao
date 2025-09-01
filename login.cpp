@@ -1,5 +1,7 @@
 #include "login.h"
 #include "ui_login.h"
+#include "register.h"
+
 
 LogIn::LogIn(QWidget *parent)
     : QWidget(parent)
@@ -11,12 +13,16 @@ LogIn::LogIn(QWidget *parent)
     setAppPicture();
     //设置app背景渐变
     setAppGradient();
-
-
+    //设置验证器
+    setRegularExpression();
+    //连接服务端
+    tcpConnect();
 }
 
 LogIn::~LogIn()
 {
+    if(registerSucess!=nullptr)
+        delete registerSucess;
     delete ui;
 }
 
@@ -35,6 +41,14 @@ void LogIn::setAppGradient()
     gradient_timer.start();
 }
 
+void LogIn::setRegularExpression()
+{
+    QRegularExpression regular("^[a-zA-Z0-9]{1,12}$");
+    LogIn::validator=new QRegularExpressionValidator(regular,this);
+    ui->lineEdit_accont->setValidator(validator);
+    ui->lineEdit_password->setValidator(validator);
+}
+
 bool LogIn::tcpConnect()
 {
     if(socket.state()!= QAbstractSocket::ConnectedState)
@@ -42,7 +56,6 @@ bool LogIn::tcpConnect()
         socket.connectToHost("192.168.2.215",60000);
         if(socket.waitForConnected(2000)){
             connect(&socket,&QTcpSocket::readyRead,this,&LogIn::do_readyRead);
-            connect(&socket,&QTcpSocket::connected,this,&LogIn::do_connected);
             return true;
         }
         else
@@ -76,27 +89,84 @@ void LogIn::paintEvent(QPaintEvent *event)
 void LogIn::on_pushButton_login_clicked()
 {
     QString accont=ui->lineEdit_accont->text();
-    QString password=ui->lineEdit_accont->text();
+    QString password=ui->lineEdit_password->text();
     if(accont.isEmpty() || password.isEmpty()){
         QMessageBox::critical(this,"error","请输入账号或密码");
         return;
     }
     //向服务端传数据，验证账号密码
-    if(tcpConnect()){//向服务端发数据
-        QString accont=ui->lineEdit_accont->text();
-        QString password=ui->lineEdit_password->text();
-        jsonObj["hint"]="login";
-        jsonObj["accont"]=accont;
-        jsonObj["password"]=password;
-        jsonDoc=QJsonDocument(jsonObj);
-        array=jsonDoc.toJson();
-        socket.write(array);
-        socket.flush();
-        array.clear();
-    }else{
+    if(!tcpConnect()){
         QMessageBox::critical(this,"error","连接服务端失败");
+        return;
     }
+    //向服务端发数据
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="login";
+    jsonObj["accont"]=accont;
+    jsonObj["password"]=password;
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket.write(array);
+    socket.flush();
+
+    this->setEnabled(false);
 }
+
+
+void LogIn::on_pushButton_register_clicked()//注册
+{
+    Register regis(this);//注册界面
+    int status=regis.exec();
+
+    if(status!=QDialog::Accepted){
+        qDebug()<<"退出注册";
+        return;
+    }
+    if(!tcpConnect()){
+        QMessageBox::critical(this,"error","连接服务端失败");
+        return;
+    }
+    //注册成功
+    //提取账号的头像数据
+    QPixmap pic=regis.getAvator();
+    QBuffer buffer(&array);
+    if(!buffer.open(QIODevice::WriteOnly)){
+        qDebug()<<"无法打开缓冲区";
+        return;
+    }
+    bool saved=false;
+    if(regis.getPicType()=="PNG")
+        saved=pic.save(&buffer,"PNG",0);
+    else if(regis.getPicType()=="BMP")
+        saved=pic.save(&buffer,"BMP",0);
+    if(regis.getPicType()=="JPG")
+        saved=pic.save(&buffer,"JPG",0);
+    else if(regis.getPicType()=="JPEG")
+        saved=pic.save(&buffer,"JPEG",0);
+
+    if(saved==false){
+        qDebug()<<"写入图片数据失败";
+        return;
+    }
+    buffer.close();
+    //向服务端传入注册的账号数据，让服务端存入数据库
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="register";
+    jsonObj["password"]=regis.getPassword();
+    jsonObj["avatar"]=QString(array.toBase64());
+    jsonObj["nickname"]=regis.getNickname();
+    jsonObj["sex"]=regis.getSex();
+    jsonObj["question"]=regis.getQuestion();
+    jsonObj["answer"]=regis.getAnswer();
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket.write(array);
+    socket.flush();
+
+    qDebug()<<"成功注册"<<jsonObj["hint"];
+
+}
+
 
 void LogIn::do_readyRead()
 {
@@ -106,14 +176,20 @@ void LogIn::do_readyRead()
     if(jsonObj.isEmpty()){
         qDebug()<<"空数据";
         return;
-    }
-    else if(jsonObj["hint"]=="loginFailed"){//登陆失败
+    }else if(jsonObj["hint"]=="loginFailed"){//登陆失败
         QMessageBox::information(this,"title","请检查账号或密码");
-    }
-}
+        this->setEnabled(true);
+    }else if(jsonObj["hint"]==""){//登陆成功
 
-void LogIn::do_connected()
-{
-    this->setEnabled(false);
+    }else if(jsonObj["hint"]=="registerFailed"){//注册失败
+        QMessageBox::information(this,"title","注册失败");
+    }else if(jsonObj["hint"]=="registerSucessed"){//注册成功
+        registerSucess = new RegisterSucess(jsonObj["accont"].toString(),this);
+        //居中显示
+        int x=(this->width()-registerSucess->width())/2;
+        int y=(this->height()-registerSucess->height())/2;
+        registerSucess->move(x,y);
+        registerSucess->show();
+    }
 }
 
