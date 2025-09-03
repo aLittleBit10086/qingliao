@@ -14,6 +14,8 @@
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
 #include "registersucess.h"
+#include <QDebug>
+
 namespace Ui {
 class LogIn;
 }
@@ -43,10 +45,11 @@ private:
     QJsonObject jsonObj;
     QJsonDocument jsonDoc;
     QByteArray array;
-    QTcpSocket socket;
+    QTcpSocket* socket=nullptr;
     QRegularExpressionValidator* validator=nullptr;
 
     RegisterSucess* registerSucess=nullptr;//注册成功提示
+
 private slots:
     void gradient_timer_TimeOut();
 
@@ -59,6 +62,8 @@ private slots:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+
+
 };
 
 

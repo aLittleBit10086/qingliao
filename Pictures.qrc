@@ -1,5 +1,9 @@
 <RCC>
     <qresource prefix="/pics">
         <file>pictures/kuailiao.png</file>
+        <file>pictures/contect.png</file>
+        <file>pictures/message.png</file>
+        <file>pictures/set.png</file>
+        <file>pictures/newFriend.png</file>
     </qresource>
 </RCC>

@@ -1,7 +1,7 @@
 #include "login.h"
 #include "ui_login.h"
 #include "register.h"
-
+#include "kuailiaowindow.h"
 
 LogIn::LogIn(QWidget *parent)
     : QWidget(parent)
@@ -16,6 +16,7 @@ LogIn::LogIn(QWidget *parent)
     //设置验证器
     setRegularExpression();
     //连接服务端
+    socket=new QTcpSocket();
     tcpConnect();
 }
 
@@ -23,6 +24,7 @@ LogIn::~LogIn()
 {
     if(registerSucess!=nullptr)
         delete registerSucess;
+
     delete ui;
 }
 
@@ -51,16 +53,16 @@ void LogIn::setRegularExpression()
 
 bool LogIn::tcpConnect()
 {
-    if(socket.state()!= QAbstractSocket::ConnectedState)
+    if(socket->state()!= QAbstractSocket::ConnectedState)
     {
-        socket.connectToHost("192.168.2.215",60000);
-        if(socket.waitForConnected(2000)){
-            connect(&socket,&QTcpSocket::readyRead,this,&LogIn::do_readyRead);
+        socket->connectToHost("192.168.2.215",60000);
+        if(socket->waitForConnected(2000)){
+            connect(socket,&QTcpSocket::readyRead,this,&LogIn::do_readyRead);
             return true;
         }
         else
             return false;
-    }else if(socket.state() == QAbstractSocket::ConnectedState)
+    }else if(socket->state() == QAbstractSocket::ConnectedState)
         return true;
 }
 
@@ -106,8 +108,8 @@ void LogIn::on_pushButton_login_clicked()
     jsonObj["password"]=password;
     jsonDoc=QJsonDocument(jsonObj);
     array=jsonDoc.toJson();
-    socket.write(array);
-    socket.flush();
+    socket->write(array);
+    socket->flush();
 
     this->setEnabled(false);
 }
@@ -160,8 +162,8 @@ void LogIn::on_pushButton_register_clicked()//注册
     jsonObj["answer"]=regis.getAnswer();
     jsonDoc=QJsonDocument(jsonObj);
     array=jsonDoc.toJson();
-    socket.write(array);
-    socket.flush();
+    socket->write(array);
+    socket->flush();
 
     qDebug()<<"成功注册"<<jsonObj["hint"];
 
@@ -170,20 +172,30 @@ void LogIn::on_pushButton_register_clicked()//注册
 
 void LogIn::do_readyRead()
 {
-    array=socket.readAll();
+    array=socket->readAll();
     jsonDoc=QJsonDocument::fromJson(array);
     jsonObj=jsonDoc.object();
     if(jsonObj.isEmpty()){
         qDebug()<<"空数据";
         return;
-    }else if(jsonObj["hint"]=="loginFailed"){//登陆失败
+    }else if(jsonObj["hint"]=="loginFailed"){
+        //登陆失败
         QMessageBox::information(this,"title","请检查账号或密码");
         this->setEnabled(true);
-    }else if(jsonObj["hint"]==""){//登陆成功
+    }else if(jsonObj["hint"]=="loginSucessed"){
+        //登陆成功
+        this->disconnect();
+        //创建快聊主界面
+        kuaiLiaoWindow* klWindow=new kuaiLiaoWindow(jsonObj["accont"].toString(),socket);
+        klWindow->setAttribute(Qt::WA_DeleteOnClose);
+        klWindow->show();
 
-    }else if(jsonObj["hint"]=="registerFailed"){//注册失败
+        this->close();
+    }else if(jsonObj["hint"]=="registerFailed"){
+        //注册失败
         QMessageBox::information(this,"title","注册失败");
-    }else if(jsonObj["hint"]=="registerSucessed"){//注册成功
+    }else if(jsonObj["hint"]=="registerSucessed"){
+        //注册成功
         registerSucess = new RegisterSucess(jsonObj["accont"].toString(),this);
         //居中显示
         int x=(this->width()-registerSucess->width())/2;
