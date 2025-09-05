@@ -9,26 +9,37 @@ CONFIG += c++17
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    friendrequest.cpp \
+    friendrequestdialog.cpp \
+    friendrequestlistdelegate.cpp \
+    friendrequestlistmodel.cpp \
+    friendrequestmessage.cpp \
+    friendrequestui.cpp \
     kuailiaowindow.cpp \
     login.cpp \
     main.cpp \
     register.cpp \
-    registersucess.cpp \
-    userMainWindow.cpp
+    registersucess.cpp
 
 HEADERS += \
+    friendrequest.h \
+    friendrequestdialog.h \
+    friendrequestlistdelegate.h \
+    friendrequestlistmodel.h \
+    friendrequestmessage.h \
+    friendrequestui.h \
     kuailiaowindow.h \
     login.h \
     register.h \
-    registersucess.h \
-    userMainWindow.h
+    registersucess.h
 
 FORMS += \
+    friendrequest.ui \
+    friendrequestdialog.ui \
     kuailiaowindow.ui \
     login.ui \
     register.ui \
-    registersucess.ui \
-    userMainWindow.ui
+    registersucess.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

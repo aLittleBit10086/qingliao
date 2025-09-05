@@ -5,5 +5,7 @@
         <file>pictures/message.png</file>
         <file>pictures/set.png</file>
         <file>pictures/newFriend.png</file>
+        <file>pictures/file.png</file>
+        <file>pictures/picture.png</file>
     </qresource>
 </RCC>

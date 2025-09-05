@@ -1,5 +1,9 @@
 #include "kuailiaowindow.h"
 #include "ui_kuailiaowindow.h"
+#include "friendrequestmessage.h"
+#include "friendrequestlistmodel.h"
+#include "friendrequestlistdelegate.h"
+
 
 kuaiLiaoWindow::kuaiLiaoWindow(QString act,QTcpSocket* soc)
     : ui(new Ui::kuaiLiaoWindow)
@@ -13,13 +17,31 @@ kuaiLiaoWindow::kuaiLiaoWindow(QString act,QTcpSocket* soc)
 
     //设置用户头像
     setAva();
+
+    //设置朋友页面列表模型及代理
+    listFriendModel=new friendRequestListModel(this);
+    listFriendDelegate=new friendRequestListDelegate(this);
+    ui->listFriends->setModel(listFriendModel);
+    ui->listFriends->setItemDelegate(listFriendDelegate);
+    ui->listFriendMessage->setModel(listFriendModel);
+    ui->listFriendMessage->setItemDelegate(listFriendDelegate);
+
+    statuInfo=new QLabel(this);
+    statuInfo->setMinimumWidth(this->width());
 }
 kuaiLiaoWindow::~kuaiLiaoWindow()
 {
-    if(socket!=nullptr)
+    if(socket!=nullptr){
         socket->disconnectFromHost();
+        delete socket;
+    }
+    if(request!=nullptr)
+        delete request;
+
+    if(requestDialog!=nullptr)
+        delete requestDialog;
+
     delete ui;
-    delete socket;
 }
 
 bool kuaiLiaoWindow::tcpConnect()
@@ -39,6 +61,7 @@ bool kuaiLiaoWindow::tcpConnect()
 
 void kuaiLiaoWindow::setAva()
 {
+    jsonObj=QJsonObject();
     jsonObj["hint"]="getAva";
     jsonObj["accont"]=accont;
     jsonDoc=QJsonDocument(jsonObj);
@@ -54,7 +77,6 @@ void kuaiLiaoWindow::do_readyRead()
     array=socket->readAll();
     jsonDoc=QJsonDocument::fromJson(array);
     jsonObj=jsonDoc.object();
-    qDebug()<<"array:"<<array;
     if(jsonObj["hint"]=="avaSucessed"){//获取头像成功
         //设置头像
         qDebug()<<"array:"<<"获取头像成功";
@@ -62,8 +84,7 @@ void kuaiLiaoWindow::do_readyRead()
         QPixmap pic;
         pic.loadFromData(QByteArray::fromBase64(avaArray));
         ui->avatar->setPixmap(pic.scaled(ui->avatar->width(),ui->avatar->height()));
-
-    }else if(jsonObj["hint"]=="kick"){
+    }else if(jsonObj["hint"]=="kick"){//被挤下线
         jsonObj["hint"]="kickSucessed";
         jsonObj["accont"]=accont;
         jsonDoc=QJsonDocument(jsonObj);
@@ -72,17 +93,60 @@ void kuaiLiaoWindow::do_readyRead()
         socket->flush();
         this->close();
         QMessageBox::critical(this,"error",jsonObj["accont"].toString()+"已有人登录");
+    }else if(jsonObj["hint"]=="searchSuccessed"){//查找用户成功
+        searchSuccessed(jsonObj);
+    }else if(jsonObj["hint"]=="searchFailed"){//查找用户失败
+        if(request==nullptr){
+            qDebug()<<"无添加好友界面";
+        }else{
+            request->displayError("查无此人");
+            request->setAddEnabled(false);
+        }
+    }else if(jsonObj["hint"]=="changeBtnColor"){//改变按钮颜色
+        ui->pushButton_friendRequest->setStyleSheet(QString("QPushButton{"
+                                                            "background:rgba(255,255,0,0.5);"
+                                                            "border:none;}"
+                                                            "QPushButton:hover{"
+                                                            "background:rgba(0,0,0,20);"
+                                                            "border:none;}"));
+    }else if(jsonObj["hint"]=="requestResult"){//好友请求查询结果
+        //头像
+        QByteArray arr=jsonObj["avator"].toString().toUtf8();
+        arr=QByteArray::fromBase64(arr);
+        //时间
+        QDateTime date=QDateTime::fromString(jsonObj["time"].toString(),"HH:mm");
+        friendRequestMessage msg(arr,jsonObj["accont"].toString(),date,
+                                 jsonObj["signature"].toString());
+        requestDialog->pushBackMessage(msg);
+        qDebug()<<"添加好友申请数据";
     }
 }
 
 void kuaiLiaoWindow::insertHash()
 {
+    jsonObj=QJsonObject();
     jsonObj["hint"]="insertHash";
     jsonObj["accont"]=accont;
     jsonDoc=QJsonDocument(jsonObj);
     array=jsonDoc.toJson();
     socket->write(array);
     socket->flush();
+}
+
+void kuaiLiaoWindow::searchSuccessed(QJsonObject &obj)
+{
+    if(request==nullptr){
+        qDebug()<<"无添加好友界面";
+        return;
+    }
+    QByteArray arrayAva=jsonObj["avator"].toString().toUtf8();
+    QPixmap pic;
+    pic.loadFromData(QByteArray::fromBase64(arrayAva));
+    request->setAva(pic);
+
+    request->setAccont(obj["accont"].toString());
+    request->setSignature(obj["signature"].toString());
+    request->setAddEnabled(true);
 }
 
 void kuaiLiaoWindow::paintEvent(QPaintEvent *event)
@@ -99,7 +163,8 @@ void kuaiLiaoWindow::paintEvent(QPaintEvent *event)
 
 void kuaiLiaoWindow::on_pushButton_contact_clicked()
 {
-    ui->stackedWidget->setCurrentIndex(1);
+
+
 }
 
 
@@ -113,4 +178,104 @@ void kuaiLiaoWindow::on_pushButton_4_clicked()
 {
     ui->stackedWidget->setCurrentIndex(2);
 }
+
+
+void kuaiLiaoWindow::on_btn_addFriend_clicked()
+{
+    if(request!=nullptr){
+        request->close();
+        delete request;
+    }
+
+    request=new FriendRequest(accont);
+    request->setAttribute(Qt::WA_DeleteOnClose);
+    request->setAva(ui->avatar->pixmap());
+    connect(request,&FriendRequest::searchFriend,this,&kuaiLiaoWindow::do_searchFriend);
+    connect(request,&FriendRequest::addFriend,this,&kuaiLiaoWindow::do_addFriend);
+
+    request->show();
+}
+
+void kuaiLiaoWindow::do_searchFriend(QString accont)
+{
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="searchFriend";
+    jsonObj["accont"]=accont;
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+}
+
+void kuaiLiaoWindow::do_addFriend(QString receive)
+{
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="addFriend";
+    jsonObj["senderId"]=accont;
+    jsonObj["receiveId"]=receive;
+    jsonObj["status"]="pending";
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+
+}
+
+
+void kuaiLiaoWindow::on_pushButton_friendRequest_clicked()//好友申请界面
+{
+    ui->pushButton_friendRequest->setStyleSheet(QString("QPushButton{"
+                                                        "background:transparent;"
+                                                        "border:none;}"
+                                                        "QPushButton:hover{"
+                                                        "background:rgba(0,0,0,20);"
+                                                        "border:none;}") );
+    if(requestDialog!=nullptr){
+        requestDialog->close();
+        delete requestDialog;
+    }
+    requestDialog=new friendRequestDialog();
+    requestDialog->show();
+    connect(requestDialog,&friendRequestDialog::accepted,this,&kuaiLiaoWindow::do_requestAccepted);
+    connect(requestDialog,&friendRequestDialog::rejected,this,&kuaiLiaoWindow::do_requestRejected);
+
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="findRequest";
+    jsonObj["receiveId"]=accont;
+    jsonObj["status"]="pending";
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    qDebug()<<"寻找好友请求";
+}
+
+void kuaiLiaoWindow::do_requestAccepted(QString friendId)
+{
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="acceptedRequest";
+    jsonObj["senderId"]=friendId;
+    jsonObj["receiverId"]=accont;
+    jsonObj["status"]="accepted";
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    qDebug()<<"同意好友请求";
+}
+
+void kuaiLiaoWindow::do_requestRejected(QString friendId)
+{
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="rejectedRequest";
+    jsonObj["senderId"]=friendId;
+    jsonObj["receiverId"]=accont;
+    jsonObj["status"]="rejected";
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    qDebug()<<"拒绝好友请求";
+}
+
 

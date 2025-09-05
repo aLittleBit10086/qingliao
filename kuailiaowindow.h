@@ -12,6 +12,8 @@
 #include <QJsonDocument>
 #include <QByteArray>
 #include <QMessageBox>
+#include "friendrequest.h"
+#include "friendrequestdialog.h"
 
 namespace Ui {
 class kuaiLiaoWindow;
@@ -33,6 +35,7 @@ public:
 
     void insertHash();//让服务端把这个线程添加到哈希表里
 
+    void searchSuccessed(QJsonObject& obj);//查找用户成功，设置添加好友界面的一些属性
 private:
     Ui::kuaiLiaoWindow *ui;
 
@@ -41,13 +44,31 @@ private:
     QJsonObject jsonObj;
     QJsonDocument jsonDoc;
     QByteArray array;
-    // QWidget interface
+
+    FriendRequest* request=nullptr;//添加好友界面
+    friendRequestDialog* requestDialog=nullptr;//好友申请界面
+
+    friendRequestListModel* listFriendModel=nullptr;//朋友页面列表模型
+    friendRequestListDelegate* listFriendDelegate=nullptr;//朋友页面列表代理
+
+    QLabel* statuInfo=nullptr;//状态栏消息
 protected:
     void paintEvent(QPaintEvent *event) override;
 private slots:
-    void on_pushButton_contact_clicked();
-    void on_pushButton_message_clicked();
-    void on_pushButton_4_clicked();
+    void on_pushButton_contact_clicked();//切换到好友界面
+    void on_pushButton_message_clicked();//切换到聊天界面
+    void on_pushButton_4_clicked();//切换到设置界面
+
+    void on_btn_addFriend_clicked();//添加好友按钮，创建添加好友界面
+    void do_searchFriend(QString accont);//搜索好友
+    void do_addFriend(QString accont);//添加好友请求
+
+    void on_pushButton_friendRequest_clicked();//有新的好友请求
+
+    void do_requestAccepted(QString friendId);//同意好友请求
+
+    void do_requestRejected(QString friendId);//拒绝好友请求
+
 };
 
 
