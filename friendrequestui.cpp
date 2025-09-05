@@ -15,8 +15,10 @@ void friendRequestUi::creatUi()
     QLabel* avator=creatAvator();
     QLabel* accont=creatAccont();
     QLabel* time=creatTime();
+    QLabel* nick=creatNickname();
 
     main->addWidget(avator);
+    content->addWidget(nick);
     content->addWidget(accont);
     content->addWidget(time);
     main->addLayout(content);
@@ -50,4 +52,10 @@ QLabel *friendRequestUi::creatTime()
     t->setFont(font);
     t->setStyleSheet("color: #888888;");
     return t;
+}
+
+QLabel* friendRequestUi::creatNickname(){
+    QLabel* nickname=new QLabel(message.nickname);
+    nickname->setStyleSheet("border-radius: 10px;");
+    return nickname;
 }

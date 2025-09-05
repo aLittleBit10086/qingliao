@@ -31,6 +31,9 @@ QVariant friendRequestListModel::data(const QModelIndex &index, int role) const
         case signatureRole:
             return msg.signature;
             break;
+        case nicknameRole:
+            return msg.nickname;
+            break;
         default:
             return QVariant();
             break;
@@ -48,5 +51,12 @@ void friendRequestListModel::removeMessage(int row)
 {
     beginRemoveRows(QModelIndex(),row,row);
     message.remove(row);
+    endRemoveRows();
+}
+
+void friendRequestListModel::removeAllMessage()
+{
+    beginRemoveRows(QModelIndex(),0,message.size()-1);
+    message.clear();
     endRemoveRows();
 }

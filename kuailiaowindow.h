@@ -36,6 +36,8 @@ public:
     void insertHash();//让服务端把这个线程添加到哈希表里
 
     void searchSuccessed(QJsonObject& obj);//查找用户成功，设置添加好友界面的一些属性
+
+    void initFriends();
 private:
     Ui::kuaiLiaoWindow *ui;
 
@@ -52,6 +54,7 @@ private:
     friendRequestListDelegate* listFriendDelegate=nullptr;//朋友页面列表代理
 
     QLabel* statuInfo=nullptr;//状态栏消息
+    void setStatusBar(QString str);
 protected:
     void paintEvent(QPaintEvent *event) override;
 private slots:
@@ -69,6 +72,13 @@ private slots:
 
     void do_requestRejected(QString friendId);//拒绝好友请求
 
+    void on_pushButton_refresh_clicked();//刷新好友数据
+
+    void on_listFriends_clicked(const QModelIndex &index);//好友界面点击
+
+    void on_contact_deleteFriend_clicked();//删除好友
+
+    void on_btn_changeQuestion_clicked();//修改密保
 };
 
 

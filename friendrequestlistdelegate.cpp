@@ -13,8 +13,8 @@ void friendRequestListDelegate::paint(QPainter *painter, const QStyleOptionViewI
     QByteArray avator=index.data(friendRequestListModel::avatorRole).toByteArray();
     QString accont=index.data(friendRequestListModel::accontRole).toString();
     QDateTime time=index.data(friendRequestListModel::timeRole).toDateTime();
-
-    friendRequestMessage msg(avator,accont,time,"");
+    QString nick=index.data(friendRequestListModel::nicknameRole).toString();
+    friendRequestMessage msg(avator,accont,time,"",nick);
     friendRequestUi ui(msg);
 
     painter->save();
@@ -28,8 +28,9 @@ QSize friendRequestListDelegate::sizeHint(const QStyleOptionViewItem &option, co
     QByteArray avator=index.data(friendRequestListModel::avatorRole).toByteArray();
     QString accont=index.data(friendRequestListModel::accontRole).toString();
     QDateTime time=index.data(friendRequestListModel::timeRole).toDateTime();
+    QString nick=index.data(friendRequestListModel::nicknameRole).toString();
 
-    friendRequestMessage msg(avator,accont,time,"");
+    friendRequestMessage msg(avator,accont,time,"",nick);
     friendRequestUi ui(msg);
     ui.setMaximumWidth(option.rect.width());
     ui.adjustSize();

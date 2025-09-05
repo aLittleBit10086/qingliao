@@ -26,8 +26,13 @@ kuaiLiaoWindow::kuaiLiaoWindow(QString act,QTcpSocket* soc)
     ui->listFriendMessage->setModel(listFriendModel);
     ui->listFriendMessage->setItemDelegate(listFriendDelegate);
 
+    //设置状态栏
     statuInfo=new QLabel(this);
     statuInfo->setMinimumWidth(this->width());
+    statuInfo->setStyleSheet("color:black");
+    ui->statusbar->addWidget(statuInfo);
+
+    insertHash();
 }
 kuaiLiaoWindow::~kuaiLiaoWindow()
 {
@@ -91,8 +96,9 @@ void kuaiLiaoWindow::do_readyRead()
         array=jsonDoc.toJson();
         socket->write(array);
         socket->flush();
-        this->close();
         QMessageBox::critical(this,"error",jsonObj["accont"].toString()+"已有人登录");
+        this->close();
+        qDebug()<<accont<<"被挤下线";
     }else if(jsonObj["hint"]=="searchSuccessed"){//查找用户成功
         searchSuccessed(jsonObj);
     }else if(jsonObj["hint"]=="searchFailed"){//查找用户失败
@@ -103,12 +109,7 @@ void kuaiLiaoWindow::do_readyRead()
             request->setAddEnabled(false);
         }
     }else if(jsonObj["hint"]=="changeBtnColor"){//改变按钮颜色
-        ui->pushButton_friendRequest->setStyleSheet(QString("QPushButton{"
-                                                            "background:rgba(255,255,0,0.5);"
-                                                            "border:none;}"
-                                                            "QPushButton:hover{"
-                                                            "background:rgba(0,0,0,20);"
-                                                            "border:none;}"));
+        ui->pushButton_friendRequest->setIcon(QIcon(":/pics/pictures/newFriend_alarm.png"));
     }else if(jsonObj["hint"]=="requestResult"){//好友请求查询结果
         //头像
         QByteArray arr=jsonObj["avator"].toString().toUtf8();
@@ -116,9 +117,20 @@ void kuaiLiaoWindow::do_readyRead()
         //时间
         QDateTime date=QDateTime::fromString(jsonObj["time"].toString(),"HH:mm");
         friendRequestMessage msg(arr,jsonObj["accont"].toString(),date,
-                                 jsonObj["signature"].toString());
+                                 jsonObj["signature"].toString(),jsonObj["nickname"].toString());
         requestDialog->pushBackMessage(msg);
         qDebug()<<"添加好友申请数据";
+    }else if(jsonObj["hint"]=="findFriendsSuccessed"){//查找好友结果
+        QByteArray arr=jsonObj["avator"].toString().toUtf8();
+        arr=QByteArray::fromBase64(arr);
+        friendRequestMessage msg(arr,jsonObj["accont"].toString(),QDateTime::fromString(""),
+                                 jsonObj["signature"].toString(),jsonObj["nickname"].toString());
+        listFriendModel->addMessage(msg);
+        qDebug()<<"添加好友数据";
+    }else if(jsonObj["hint"]=="deleteSuccessed"){//更新界面数据
+        ui->pushButton_refresh->click();
+    }else if(jsonObj["hint"]=="setStatusBar"){//更新状态栏消息
+        statuInfo->setText(jsonObj["statusData"].toString());
     }
 }
 
@@ -131,6 +143,7 @@ void kuaiLiaoWindow::insertHash()
     array=jsonDoc.toJson();
     socket->write(array);
     socket->flush();
+    qDebug()<<accont<<"请求添加线程";
 }
 
 void kuaiLiaoWindow::searchSuccessed(QJsonObject &obj)
@@ -149,6 +162,24 @@ void kuaiLiaoWindow::searchSuccessed(QJsonObject &obj)
     request->setAddEnabled(true);
 }
 
+void kuaiLiaoWindow::initFriends()
+{
+    //查找好友
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="findFriends";
+    jsonObj["userId"]=accont;
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    qDebug()<<"查找好友";
+}
+
+void kuaiLiaoWindow::setStatusBar(QString str)
+{
+    statuInfo->setText(str);
+}
+
 void kuaiLiaoWindow::paintEvent(QPaintEvent *event)
 {
     QPainter paint(this);
@@ -161,20 +192,19 @@ void kuaiLiaoWindow::paintEvent(QPaintEvent *event)
     QMainWindow::paintEvent(event);
 }
 
-void kuaiLiaoWindow::on_pushButton_contact_clicked()
+void kuaiLiaoWindow::on_pushButton_contact_clicked()//切换到好友
 {
-
-
+    ui->stackedWidget->setCurrentIndex(1);
 }
 
 
-void kuaiLiaoWindow::on_pushButton_message_clicked()
+void kuaiLiaoWindow::on_pushButton_message_clicked()//切换到聊天
 {
     ui->stackedWidget->setCurrentIndex(0);
 }
 
 
-void kuaiLiaoWindow::on_pushButton_4_clicked()
+void kuaiLiaoWindow::on_pushButton_4_clicked()//切换到设置
 {
     ui->stackedWidget->setCurrentIndex(2);
 }
@@ -224,12 +254,7 @@ void kuaiLiaoWindow::do_addFriend(QString receive)
 
 void kuaiLiaoWindow::on_pushButton_friendRequest_clicked()//好友申请界面
 {
-    ui->pushButton_friendRequest->setStyleSheet(QString("QPushButton{"
-                                                        "background:transparent;"
-                                                        "border:none;}"
-                                                        "QPushButton:hover{"
-                                                        "background:rgba(0,0,0,20);"
-                                                        "border:none;}") );
+   ui->pushButton_friendRequest->setIcon(QIcon(":/pics/pictures/newFriend.png"));
     if(requestDialog!=nullptr){
         requestDialog->close();
         delete requestDialog;
@@ -278,4 +303,47 @@ void kuaiLiaoWindow::do_requestRejected(QString friendId)
     qDebug()<<"拒绝好友请求";
 }
 
+void kuaiLiaoWindow::on_pushButton_refresh_clicked()
+{
+    listFriendModel->removeAllMessage();
+    initFriends();
+}
+
+
+void kuaiLiaoWindow::on_listFriends_clicked(const QModelIndex &index)
+{
+    ui->contact_deleteFriend->setEnabled(true);
+
+    QByteArray ava=index.data(friendRequestListModel::avatorRole).toByteArray();
+    QPixmap avator;
+    avator.loadFromData(ava);
+
+    ui->contact_avator->setPixmap(avator.scaled(avator.width(),avator.height()));
+    ui->contact_name->setText(index.data(friendRequestListModel::accontRole).toString());
+    ui->contact_signature->setText(index.data(friendRequestListModel::signatureRole).toString());
+}
+
+
+void kuaiLiaoWindow::on_contact_deleteFriend_clicked()
+{
+    QString userId=accont;
+    QString friendId=ui->contact_name->text();
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="deleteFriend";
+    jsonObj["userId"]=userId;
+    jsonObj["friendId"]=friendId;
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    qDebug()<<"删除好友";
+
+    ui->contact_deleteFriend->setEnabled(false);
+}
+
+
+void kuaiLiaoWindow::on_btn_changeQuestion_clicked()
+{
+
+}
 

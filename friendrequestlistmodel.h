@@ -15,7 +15,8 @@ public:
         avatorRole=Qt::UserRole+1,
         accontRole,
         timeRole,
-        signatureRole
+        signatureRole,
+        nicknameRole
     };
 
 public:
@@ -24,6 +25,7 @@ public:
 
     void addMessage(friendRequestMessage& msg);
     void removeMessage(int row);
+    void removeAllMessage();
 private:
     QVector<friendRequestMessage> message;
 };

@@ -7,5 +7,7 @@
         <file>pictures/newFriend.png</file>
         <file>pictures/file.png</file>
         <file>pictures/picture.png</file>
+        <file>pictures/newFriend_alarm.png</file>
+        <file>pictures/refresh.png</file>
     </qresource>
 </RCC>

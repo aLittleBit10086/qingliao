@@ -189,7 +189,6 @@ void LogIn::do_readyRead()
         kuaiLiaoWindow* klWindow=new kuaiLiaoWindow(jsonObj["accont"].toString(),socket);
         klWindow->setAttribute(Qt::WA_DeleteOnClose);
         klWindow->show();
-
         this->close();
     }else if(jsonObj["hint"]=="registerFailed"){
         //注册失败

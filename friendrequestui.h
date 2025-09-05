@@ -16,6 +16,7 @@ public:
     QLabel* creatAvator();
     QLabel* creatAccont();
     QLabel* creatTime();
+    QLabel* creatNickname();
 private:
     friendRequestMessage message;
 signals:
