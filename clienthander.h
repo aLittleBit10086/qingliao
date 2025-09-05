@@ -50,6 +50,16 @@ public:
 
     void rejectRequest(QJsonObject& obj);//拒绝好友请求
 
+    void findFriends(QJsonObject& obj);//查找好友请求
+
+    void deleteFriend(QJsonObject& obj);//删除好友
+
+    void setBtnRefreshClick();//让客户端刷新数据
+
+    void setStatusBar(QString str);//让客户端更新标签栏数据
+
+    void kick(QString accont);//把用户挤下线
+
     QTcpSocket* getSocket();
 private:
     QTcpSocket* socket=nullptr;
@@ -62,6 +72,7 @@ private:
     connectionPool* pool;
     QMutex mutex;//数据库锁
 
+    ClientHander* tempHander=nullptr;//临时客户端
 signals:
 
     // QThread interface

@@ -42,6 +42,7 @@ void ClientHander::do_readyRead()
         getAva(jsonObj);
     }else if(jsonObj["hint"]=="insertHash"){//添加线程
         server->insert_hash(jsonObj["accont"].toString(),this);
+        qDebug()<<jsonObj["accont"].toString()<<"线程已添加";
     }else if(jsonObj["hint"]=="kickSucessed"){//把客户端挤下线
         server->remove_hash(jsonObj["accont"].toString());
     }else if(jsonObj["hint"]=="searchFriend"){//查找用户
@@ -59,6 +60,13 @@ void ClientHander::do_readyRead()
     }else if(jsonObj["hint"]=="rejectedRequest"){//拒绝好友请求
         qDebug()<<"拒绝好友请求";
         rejectRequest(jsonObj);
+    }else if(jsonObj["hint"]=="findFriends"){//查找好友
+        qDebug()<<"查找好友请求";
+        findFriends(jsonObj);
+    }else if(jsonObj["hint"]=="deleteFriend"){//删除好友
+        deleteFriend(jsonObj);
+        qDebug()<<"删除好友";
+
     }
 }
 
@@ -70,9 +78,6 @@ void ClientHander::do_disconnected()
 
 void ClientHander::login(QJsonObject& obj)
 {
-    ClientHander* tempHander=nullptr;
-
-    bool flag=false;
     QString accont=obj["accont"].toString();
     QString password=obj["password"].toString();
 
@@ -87,7 +92,8 @@ void ClientHander::login(QJsonObject& obj)
             if(tempHander!=nullptr){
                 //处理账号有人登陆的情况
                 qDebug()<<"有人登录";
-                flag=true;
+                //把用户挤下线
+                tempHander->kick(accont);
             }
             qDebug()<<"登录成功";
             jsonObj=QJsonObject();
@@ -102,15 +108,6 @@ void ClientHander::login(QJsonObject& obj)
             jsonObj["hint"]="loginFailed";
             jsonObj["accont"]=accont;
             jsonObj["password"]=password;
-            jsonDoc=QJsonDocument(jsonObj);
-            array=jsonDoc.toJson();
-            socket->write(array);
-            socket->flush();
-        }
-        if(flag){//把用户挤下线
-            jsonObj=QJsonObject();
-            jsonObj["hint"]="kick";
-            jsonObj["accont"]=accont;
             jsonDoc=QJsonDocument(jsonObj);
             array=jsonDoc.toJson();
             socket->write(array);
@@ -237,36 +234,51 @@ void ClientHander::searchAccont(QJsonObject &obj)
 void ClientHander::addFriend(QJsonObject &obj)
 {
     QMutexLocker mLock(&mutex);//数据库锁
-    if(db.transaction()==false){
-        qDebug()<<"事务开启失败";
+    //判断两人是否为好友
+    query.prepare("SELECT COUNT(*)"
+                  " FROM friends WHERE (user_id=:sender AND friend_id=:receiver)"
+                  " OR (user_id=:receiver AND friend_id=:sender);");
+    query.bindValue(":sender",obj["senderId"].toString());
+    query.bindValue(":receiver",obj["receiveId"].toString());
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
         return;
     }else{
-        query.prepare("SELECT COUNT(*) FROM friendrequests WHERE sender_id=:sender AND receiver_id=:receiver;");
-        if(!query.exec()){
-            db.rollback();
-            qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        query.next();
+        if(query.value(0).toInt()!=0){
+            qDebug()<<"已经是好友";
             return;
-        }else{
-            query.next();
-            db.commit();
-            if(query.value(0).toInt()!=0){
-                qDebug()<<"好友申请已存在";
-                return;
-            }
         }
     }
-    query.prepare("INSERT INTO friendrequests(sender_id,receiver_id,status,time) "
-                  "VALUES(:sender,:receiver,:status,CURRENT_TIMESTAMP);");
+    //判断好友申请是否存在
+    query.prepare("SELECT COUNT(*) FROM friendrequests"
+                  " WHERE ((sender_id=:sender AND receiver_id=:receiver)"
+                  " OR (sender_id=:receiver AND receiver_id=:sender))"
+                  " AND (status=:status);");
+    query.bindValue(":sender",obj["senderId"].toString());
+    query.bindValue(":receiver",obj["receiveId"].toString());
+    query.bindValue(":status","pending");
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }else{
+        query.next();
+        if(query.value(0).toInt()!=0){
+            qDebug()<<"好友申请已存在";
+            return;
+        }
+    }
+    //发送好友请求
+    query.prepare("INSERT INTO friendrequests(sender_id,receiver_id,status,time)"
+                  " VALUES(:sender,:receiver,:status,CURRENT_TIMESTAMP);");
 
     query.bindValue(":sender",obj["senderId"].toString());
     query.bindValue(":receiver",obj["receiveId"].toString());
     query.bindValue(":status",obj["status"].toString());
     if(!query.exec()){
         qDebug()<<"addFriend的sql语句运行失败"<<query.lastError().text();
-        db.rollback();
         return;
     }else{
-        db.commit();
         QString receiver=obj["receiver"].toString();
         hasRequest(receiver);
         qDebug()<<"好友请求已发送";
@@ -275,9 +287,9 @@ void ClientHander::addFriend(QJsonObject &obj)
 
 void ClientHander::hasRequest(QString receiver)
 {
-    ClientHander * serverClient=server->contain_hash(receiver);
-    if(serverClient!=nullptr){//用户在线
-        serverClient->setClientButton();
+    tempHander=server->contain_hash(receiver);
+    if(tempHander!=nullptr){//用户在线
+        tempHander->setStatusBar("有新的好友请求");
     }
 }
 
@@ -294,10 +306,11 @@ void ClientHander::setClientButton()
 void ClientHander::findRequest(QJsonObject &obj)
 {
     QMutexLocker mLock(&mutex);//数据库锁
-     query.prepare("SELECT friendrequests.sender_id,"
-                            "Users.avatar,"
-                            "Users.signature,"
-                            "friendrequests.time"
+    query.prepare("SELECT friendrequests.sender_id,"
+                  "Users.avatar,"
+                  "Users.signature,"
+                  "Users.nickname,"
+                  "friendrequests.time"
                   " FROM friendrequests"
                   " JOIN Users ON friendrequests.sender_id=Users.qq_number"
                   " WHERE receiver_id=:receiver AND status=:statu;");
@@ -314,7 +327,8 @@ void ClientHander::findRequest(QJsonObject &obj)
                 jsonObj["accont"]=query.value(0).toString();
                 jsonObj["avator"]=query.value(1).toString();
                 jsonObj["signature"]=query.value(2).toString();
-                jsonObj["time"]=query.value(3).toDateTime().toString("HH:mm");
+                jsonObj["nickname"]=query.value(3).toString();
+                jsonObj["time"]=query.value(4).toDateTime().toString("HH:mm");
                 jsonDoc=QJsonDocument(jsonObj);
                 array=jsonDoc.toJson();
                 socket->write(array);
@@ -339,6 +353,7 @@ void ClientHander::acceptRequest(QJsonObject& obj)
         qDebug()<<"sql语句运行失败"<<query.lastError().text();
         return;
     }
+    //设置好友关系
     query.prepare(" INSERT INTO friends(user_id,friend_id)"
                   " VALUES(:user,:friend);");
     query.bindValue(":user",obj["receiverId"].toString());
@@ -347,11 +362,26 @@ void ClientHander::acceptRequest(QJsonObject& obj)
         qDebug()<<"sql语句运行失败"<<query.lastError().text();
         return;
     }
+
+    query.prepare(" INSERT INTO friends(user_id,friend_id)"
+                  " VALUES(:user,:friend);");
+    query.bindValue(":user",obj["senderId"].toString());
+    query.bindValue(":friend",obj["receiverId"].toString());
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }
+
+    tempHander=server->contain_hash(obj["senderId"].toString());
+    if(tempHander!=nullptr){//用户在线
+        tempHander->setStatusBar(QString(obj["receiverId"].toString()+"接受了你的好友请求"));
+    }
     qDebug()<<"好友请求已接受";
 }
 
 void ClientHander::rejectRequest(QJsonObject& obj)
 {
+    QMutexLocker mLock(&mutex);//数据库锁
     query.prepare(" UPDATE friendrequests"
                   " SET status=:reject"
                   " WHERE sender_id=:sender AND receiver_id=:receiver;");
@@ -362,7 +392,115 @@ void ClientHander::rejectRequest(QJsonObject& obj)
         qDebug()<<"sql语句运行失败"<<query.lastError().text();
         return;
     }
+
+    tempHander=server->contain_hash(obj["senderId"].toString());
+    if(tempHander!=nullptr){//用户在线
+        tempHander->setStatusBar(QString(obj["receiverId"].toString()+"拒绝了你的好友请求"));
+    }
     qDebug()<<"好友请求已拒绝";
+}
+
+void ClientHander::findFriends(QJsonObject &obj)
+{
+    QMutexLocker mLock(&mutex);//数据库锁
+    QString userId=obj["userId"].toString();
+    query.prepare("SELECT friends.friend_id,"
+                  "Users.avatar,"
+                  "Users.signature,"
+                  "Users.nickname"
+                  " FROM friends"
+                  " JOIN Users ON friends.friend_id=Users.qq_number"
+                  " WHERE user_id=:user;");
+    query.bindValue(":user",userId);
+    if(!query.exec()){//运行失败
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }else{
+        while(query.next()){
+            if(!query.value(0).isNull()){//查询结果不为null
+                jsonObj=QJsonObject();
+                jsonObj["hint"]="findFriendsSuccessed";
+                jsonObj["accont"]=query.value(0).toString();
+                jsonObj["avator"]=query.value(1).toString();
+                jsonObj["signature"]=query.value(2).toString();
+                jsonObj["nickname"]=query.value(3).toString();
+                jsonDoc=QJsonDocument(jsonObj);
+                array=jsonDoc.toJson();
+                socket->write(array);
+                socket->flush();
+                qDebug()<<"发送查找好友结果";
+                msleep(200);
+            }
+        }
+    }
+
+
+}
+
+void ClientHander::deleteFriend(QJsonObject &obj)
+{
+    QString userId=obj["userId"].toString();
+    QString friendId=obj["friendId"].toString();
+
+    QMutexLocker mLock(&mutex);//数据库锁
+    query.prepare("DELETE FROM friends"
+                  " WHERE user_id=:user AND friend_id=:friend");
+    query.bindValue(":user",userId);
+    query.bindValue(":friend",friendId);
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }
+    query.prepare("DELETE FROM friends"
+                  " WHERE user_id=:user AND friend_id=:friend");
+    query.bindValue(":user",friendId);
+    query.bindValue(":friend",userId);
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }
+    //刷新两个客户端的数据
+    setBtnRefreshClick();
+
+    tempHander=server->contain_hash(friendId);
+    if(tempHander!=nullptr){
+        tempHander->setBtnRefreshClick();
+        msleep(100);
+        tempHander->setStatusBar(userId+"已把你删除");
+    }
+    qDebug()<<"删除好友成功";
+}
+
+void ClientHander::setBtnRefreshClick()
+{
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="deleteSuccessed";
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+}
+
+void ClientHander::setStatusBar(QString str)
+{
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="setStatusBar";
+    jsonObj["statusData"]=str;
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+}
+
+void ClientHander::kick(QString accont)
+{
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="kick";
+    jsonObj["accont"]=accont;
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
 }
 
 QTcpSocket *ClientHander::getSocket()
