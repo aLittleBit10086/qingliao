@@ -11,7 +11,6 @@ serverMainWindow::serverMainWindow(QWidget *parent)
     connectDatabase();//获取一个数据库连接
 
     showDatabase("Users");//更新表格
-
 }
 
 serverMainWindow::~serverMainWindow()
@@ -39,7 +38,7 @@ void serverMainWindow::showDatabase(QString table)
     if(table=="Users")
         queryStr="SELECT qq_number,password,nickname,signature,gender,question,answer FROM Users;";
     else if(table=="Friends")
-        queryStr="SELECT friendship_id user_id,friend_id,FROM Friends;";
+        queryStr="SELECT friendship_id,user_id,friend_id FROM Friends;";
     else if(table=="FriendRequests")
         queryStr="SELECT * FROM FriendRequests;";
     else if(table=="Messages")
@@ -51,6 +50,8 @@ void serverMainWindow::showDatabase(QString table)
         return;
     }
     ui->tableView->setModel(&tableModel);
+    ui->tableView->setSelectionMode(QAbstractItemView::SingleSelection);
+    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectItems);
 }
 
 void serverMainWindow::on_pushButton_startServer_clicked()
@@ -66,6 +67,15 @@ void serverMainWindow::on_pushButton_startServer_clicked()
     }else if(text=="关闭服务器"){//关闭服务器
         ui->pushButton_startServer->setText("开启服务器");
         tcpServer.close();
+
+        QWriteLocker wLock(&lock);
+        QList<ClientHander*> allHandlers = clientHander.values();
+        for(ClientHander* handler : allHandlers){
+            handler->getSocket()->disconnectFromHost(); // 强制断开客户端连接
+            delete handler; // 销毁处理实例（会触发连接释放）
+        }
+        clientHander.clear(); // 清空哈希表
+
         qDebug()<<"服务器已关闭";
     }
 }
@@ -76,8 +86,9 @@ void serverMainWindow::do_newConnection()
     //与客户端获取连接
     if(tcpServer.hasPendingConnections()){
         qDebug()<<"开始响应客户端";
-        tcpSocket=tcpServer.nextPendingConnection();//成功获取连接
-        ClientHander* hander=new ClientHander(tcpSocket,this,pool);//客户端响应程序
+        // tcpSocket=tcpServer.nextPendingConnection();//成功获取连接
+        QTcpSocket* newSocket=tcpServer.nextPendingConnection();
+        ClientHander* hander=new ClientHander(newSocket,this,pool);//客户端响应程序
         hander->start();
     }
 
@@ -103,7 +114,28 @@ void serverMainWindow::remove_hash(QString accont)
 {
     QWriteLocker rLock(&lock);
     if(clientHander.contains(accont)){
+        ClientHander* temp=clientHander.value(accont);
         clientHander.remove(accont);
-        qDebug()<<accont<<"的响应进程已消失";
+        delete temp;
+        qDebug()<<accont<<"的响应线程已消失";
     }
 }
+
+void serverMainWindow::on_comboBox_currentIndexChanged(int index)
+{
+    if(index==0)
+        showDatabase("Users");
+    else if(index==1)
+        showDatabase("Friends");
+    else if(index==2)
+        showDatabase("FriendRequests");
+    else if(index==3)
+        showDatabase("Messages");
+}
+
+
+void serverMainWindow::on_pushButton_refresh_clicked()
+{
+    on_comboBox_currentIndexChanged(ui->comboBox->currentIndex());
+}
+

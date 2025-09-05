@@ -12,6 +12,7 @@
 #include <QReadLocker>
 #include <QWriteLocker>
 #include "connectionpool.h"
+#include <QDebug>
 
 class ClientHander;
 
@@ -43,6 +44,9 @@ private slots:
 
     void do_newConnection();//有新的客户端连接
 
+    void on_comboBox_currentIndexChanged(int index);
+
+    void on_pushButton_refresh_clicked();
 
 private:
     Ui::serverMainWindow *ui;

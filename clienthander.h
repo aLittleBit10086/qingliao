@@ -17,6 +17,7 @@
 #include <QMutexLocker>
 #include <QMutex>
 #include <QRandomGenerator64>
+#include <QDebug>
 
 class ClientHander : public QThread
 {
@@ -27,9 +28,29 @@ public:
 
     void do_readyRead();
 
+    void do_disconnected();
+
     void login(QJsonObject& obj);//客户端登录请求
 
     void regis(QJsonObject& obj);//客户端注册请求
+
+    void getAva(QJsonObject& obj);//客户端获取头像请求
+
+    void searchAccont(QJsonObject& obj);//查找账号
+
+    void addFriend(QJsonObject& obj);//添加好友申请
+
+    void hasRequest(QString receiver);//添加好友提示
+
+    void setClientButton();//设置客户端好友提示按钮
+
+    void findRequest(QJsonObject& obj);//寻找好友请求
+
+    void acceptRequest(QJsonObject& obj);//同意好友请求
+
+    void rejectRequest(QJsonObject& obj);//拒绝好友请求
+
+    QTcpSocket* getSocket();
 private:
     QTcpSocket* socket=nullptr;
     serverMainWindow* server=nullptr;
