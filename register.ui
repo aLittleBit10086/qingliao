@@ -24,7 +24,6 @@
   </property>
   <property name="font">
    <font>
-    <family>华文隶书</family>
     <pointsize>12</pointsize>
     <bold>false</bold>
    </font>
@@ -87,7 +86,7 @@
         </property>
         <property name="font">
          <font>
-          <family>华文隶书</family>
+          <family>Microsoft YaHei UI</family>
           <pointsize>12</pointsize>
           <bold>false</bold>
          </font>
@@ -145,7 +144,6 @@
      </property>
      <property name="font">
       <font>
-       <family>华文隶书</family>
        <pointsize>12</pointsize>
        <bold>false</bold>
       </font>
@@ -191,7 +189,6 @@ color:grey;
      </property>
      <property name="font">
       <font>
-       <family>华文隶书</family>
        <pointsize>12</pointsize>
        <bold>false</bold>
       </font>
@@ -237,7 +234,6 @@ color:grey;
      </property>
      <property name="font">
       <font>
-       <family>华文隶书</family>
        <pointsize>12</pointsize>
        <bold>false</bold>
       </font>
@@ -283,7 +279,6 @@ color:grey;
      </property>
      <property name="font">
       <font>
-       <family>华文隶书</family>
        <pointsize>12</pointsize>
        <bold>false</bold>
       </font>
@@ -329,7 +324,6 @@ color:grey;
      </property>
      <property name="font">
       <font>
-       <family>华文隶书</family>
        <pointsize>12</pointsize>
        <bold>false</bold>
       </font>
@@ -375,7 +369,6 @@ color:grey;
      </property>
      <property name="font">
       <font>
-       <family>华文隶书</family>
        <pointsize>12</pointsize>
        <bold>false</bold>
       </font>

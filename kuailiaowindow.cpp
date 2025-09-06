@@ -3,7 +3,9 @@
 #include "friendrequestmessage.h"
 #include "friendrequestlistmodel.h"
 #include "friendrequestlistdelegate.h"
-
+#include "changquestion.h"
+#include "changepassword.h"
+#include "changesignature.h"
 
 kuaiLiaoWindow::kuaiLiaoWindow(QString act,QTcpSocket* soc)
     : ui(new Ui::kuaiLiaoWindow)
@@ -30,6 +32,9 @@ kuaiLiaoWindow::kuaiLiaoWindow(QString act,QTcpSocket* soc)
     statuInfo=new QLabel(this);
     statuInfo->setMinimumWidth(this->width());
     statuInfo->setStyleSheet("color:black");
+    QFont font=statuInfo->font();
+    font.setPointSize(14);
+    statuInfo->setFont(font);
     ui->statusbar->addWidget(statuInfo);
 
     insertHash();
@@ -216,9 +221,7 @@ void kuaiLiaoWindow::on_btn_addFriend_clicked()
         request->close();
         delete request;
     }
-
     request=new FriendRequest(accont);
-    request->setAttribute(Qt::WA_DeleteOnClose);
     request->setAva(ui->avatar->pixmap());
     connect(request,&FriendRequest::searchFriend,this,&kuaiLiaoWindow::do_searchFriend);
     connect(request,&FriendRequest::addFriend,this,&kuaiLiaoWindow::do_addFriend);
@@ -260,9 +263,9 @@ void kuaiLiaoWindow::on_pushButton_friendRequest_clicked()//好友申请界面
         delete requestDialog;
     }
     requestDialog=new friendRequestDialog();
-    requestDialog->show();
     connect(requestDialog,&friendRequestDialog::accepted,this,&kuaiLiaoWindow::do_requestAccepted);
     connect(requestDialog,&friendRequestDialog::rejected,this,&kuaiLiaoWindow::do_requestRejected);
+    requestDialog->show();
 
     jsonObj=QJsonObject();
     jsonObj["hint"]="findRequest";
@@ -321,6 +324,14 @@ void kuaiLiaoWindow::on_listFriends_clicked(const QModelIndex &index)
     ui->contact_avator->setPixmap(avator.scaled(avator.width(),avator.height()));
     ui->contact_name->setText(index.data(friendRequestListModel::accontRole).toString());
     ui->contact_signature->setText(index.data(friendRequestListModel::signatureRole).toString());
+
+    //设置背景图片
+    QPixmap avator_frame=avator;
+    QPalette plet;
+    plet.setBrush(QPalette::Window,QBrush(avator_frame.scaled(ui->frame_avator->width(),
+                                                               ui->frame_avator->height()) ));
+    ui->frame_avator->setPalette(plet);
+    ui->frame_avator->setAutoFillBackground(true);
 }
 
 
@@ -344,6 +355,59 @@ void kuaiLiaoWindow::on_contact_deleteFriend_clicked()
 
 void kuaiLiaoWindow::on_btn_changeQuestion_clicked()
 {
+    //创建修改密保界面
+    changQuestion changeUi;
+    changeUi.setWindowFlag(Qt::FramelessWindowHint);
+    connect(&changeUi,&changQuestion::sendChangeQuesion,this,[&](){
+        jsonObj=QJsonObject();
+        jsonObj["hint"]="changeQuestion";
+        jsonObj["accont"]=accont;
+        jsonObj["question"]=changeUi.getQuestion();
+        jsonObj["answer"]=changeUi.getAnswer();
+        jsonDoc=QJsonDocument(jsonObj);
+        array=jsonDoc.toJson();
+        socket->write(array);
+        socket->flush();
+        qDebug()<<"发送密保问题";
+    });
+    changeUi.exec();
+}
 
+
+void kuaiLiaoWindow::on_btn_changePassword_clicked()//修改密码
+{
+    changePassword changeUi;
+    changeUi.setWindowFlag(Qt::FramelessWindowHint);
+    connect(&changeUi,&changePassword::sendChangePassword,this,[&](){
+        jsonObj=QJsonObject();
+        jsonObj["hint"]="changePassword";
+        jsonObj["accont"]=accont;
+        jsonObj["password"]=changeUi.getPassword();
+        jsonDoc=QJsonDocument(jsonObj);
+        array=jsonDoc.toJson();
+        socket->write(array);
+        socket->flush();
+        qDebug()<<"发送密码";
+    });
+    changeUi.exec();
+}
+
+
+void kuaiLiaoWindow::on_btn_changeSignature_clicked()
+{
+    changeSignature changeUi;
+    changeUi.setWindowFlag(Qt::FramelessWindowHint);
+    connect(&changeUi,&changeSignature::sendSignature,this,[&](){
+        jsonObj=QJsonObject();
+        jsonObj["hint"]="changeSignature";
+        jsonObj["accont"]=accont;
+        jsonObj["signature"]=changeUi.getSignature();
+        jsonDoc=QJsonDocument(jsonObj);
+        array=jsonDoc.toJson();
+        socket->write(array);
+        socket->flush();
+        qDebug()<<"发送个性签名";
+    });
+    changeUi.exec();
 }
 

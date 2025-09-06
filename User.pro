@@ -9,6 +9,9 @@ CONFIG += c++17
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    changepassword.cpp \
+    changesignature.cpp \
+    changquestion.cpp \
     friendrequest.cpp \
     friendrequestdialog.cpp \
     friendrequestlistdelegate.cpp \
@@ -22,6 +25,9 @@ SOURCES += \
     registersucess.cpp
 
 HEADERS += \
+    changepassword.h \
+    changesignature.h \
+    changquestion.h \
     friendrequest.h \
     friendrequestdialog.h \
     friendrequestlistdelegate.h \
@@ -34,6 +40,9 @@ HEADERS += \
     registersucess.h
 
 FORMS += \
+    changepassword.ui \
+    changesignature.ui \
+    changquestion.ui \
     friendrequest.ui \
     friendrequestdialog.ui \
     kuailiaowindow.ui \

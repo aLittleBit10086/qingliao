@@ -54,7 +54,7 @@ color:black;</string>
    <item row="0" column="1">
     <widget class="QFrame" name="frame">
      <property name="styleSheet">
-      <string notr="true">border:1px solid white;</string>
+      <string notr="true">border:1px solid black;</string>
      </property>
      <property name="frameShape">
       <enum>QFrame::Shape::StyledPanel</enum>
@@ -247,7 +247,7 @@ border:0px solid white;</string>
 	color:white;
 }
 QPushButton:pressed{
-	background-color: black;
+	background-color: rgba(0,0,0,20);
 	border:0px solid;
 	border-radius:10px;
 	color:white;
@@ -280,7 +280,7 @@ QPushButton:pressed{
 	color:white;
 }
 QPushButton:pressed{
-	background-color: black;
+	background-color: rgba(0,0,0,20);
 	border:0px solid;
 	border-radius:10px;
 	color:white;

@@ -45,7 +45,7 @@
 	color:white;
 }
 QPushButton:pressed{
-	background-color: black;
+	background-color: rgba(0,0,0,20);
 	border:0px solid;
 	border-radius:10px;
 	color:white;
@@ -105,7 +105,7 @@ color:black;</string>
 	color:white;
 }
 QPushButton:pressed{
-	background-color: black;
+	background-color: rgba(0,0,0,20);
 	border:0px solid;
 	border-radius:10px;
 	color:white;

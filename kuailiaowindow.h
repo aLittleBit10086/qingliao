@@ -14,6 +14,7 @@
 #include <QMessageBox>
 #include "friendrequest.h"
 #include "friendrequestdialog.h"
+#include <QPalette>
 
 namespace Ui {
 class kuaiLiaoWindow;
@@ -66,7 +67,7 @@ private slots:
     void do_searchFriend(QString accont);//搜索好友
     void do_addFriend(QString accont);//添加好友请求
 
-    void on_pushButton_friendRequest_clicked();//有新的好友请求
+    void on_pushButton_friendRequest_clicked();//有新的好友请求，创建好友请求界面
 
     void do_requestAccepted(QString friendId);//同意好友请求
 
@@ -79,6 +80,11 @@ private slots:
     void on_contact_deleteFriend_clicked();//删除好友
 
     void on_btn_changeQuestion_clicked();//修改密保
+
+    void on_btn_changePassword_clicked();//修改密码
+
+
+    void on_btn_changeSignature_clicked();
 };
 
 
