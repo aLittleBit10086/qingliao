@@ -56,6 +56,12 @@ public:
 
     void setBtnRefreshClick();//让客户端刷新数据
 
+    void changeQuestion(QJsonObject& obj);//修改密保
+
+    void changePasword(QJsonObject& obj);//修改密码
+
+    void changeSignature(QJsonObject& obj);//修改个性签名
+
     void setStatusBar(QString str);//让客户端更新标签栏数据
 
     void kick(QString accont);//把用户挤下线

@@ -66,7 +66,15 @@ void ClientHander::do_readyRead()
     }else if(jsonObj["hint"]=="deleteFriend"){//删除好友
         deleteFriend(jsonObj);
         qDebug()<<"删除好友";
-
+    }else if(jsonObj["hint"]=="changeQuestion"){//修改密保
+        changeQuestion(jsonObj);
+        qDebug()<<"修改密保";
+    }else if(jsonObj["hint"]=="changePassword"){//修改密码
+        changePasword(jsonObj);
+        qDebug()<<"修改密码";
+    }else if(jsonObj["hint"]=="changeSignature"){//修改个性签名
+        changeSignature(jsonObj);
+        qDebug()<<"修改个性签名";
     }
 }
 
@@ -479,6 +487,55 @@ void ClientHander::setBtnRefreshClick()
     array=jsonDoc.toJson();
     socket->write(array);
     socket->flush();
+}
+
+void ClientHander::changeQuestion(QJsonObject& obj)
+{
+    QString accont=obj["accont"].toString();
+    QMutexLocker mLock(&mutex);//数据库锁
+
+    query.prepare("UPDATE Users SET question=:ques,answer=:ans"
+                  " WHERE qq_number=:qq");
+    query.bindValue(":ques",obj["question"].toString());
+    query.bindValue(":ans",obj["answer"].toString());
+    query.bindValue(":qq",accont);
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }
+    setStatusBar("您的密保已修改");
+}
+
+void ClientHander::changePasword(QJsonObject &obj)
+{
+    QString accont=obj["accont"].toString();
+    QMutexLocker mLock(&mutex);//数据库锁
+
+    query.prepare("UPDATE Users SET password=:passwd"
+                  " WHERE qq_number=:qq");
+    query.bindValue(":passwd",obj["password"].toString());
+    query.bindValue(":qq",accont);
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }
+    setStatusBar("您的密码已修改");
+}
+
+void ClientHander::changeSignature(QJsonObject &obj)
+{
+    QString accont=obj["accont"].toString();
+    QMutexLocker mLock(&mutex);//数据库锁
+
+    query.prepare("UPDATE Users SET signature=:sig"
+                  " WHERE qq_number=:qq");
+    query.bindValue(":sig",obj["signature"].toString());
+    query.bindValue(":qq",accont);
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }
+    setStatusBar("您的个性签名已修改");
 }
 
 void ClientHander::setStatusBar(QString str)
