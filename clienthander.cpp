@@ -64,17 +64,23 @@ void ClientHander::do_readyRead()
         qDebug()<<"查找好友请求";
         findFriends(jsonObj);
     }else if(jsonObj["hint"]=="deleteFriend"){//删除好友
-        deleteFriend(jsonObj);
         qDebug()<<"删除好友";
+        deleteFriend(jsonObj);
     }else if(jsonObj["hint"]=="changeQuestion"){//修改密保
-        changeQuestion(jsonObj);
         qDebug()<<"修改密保";
+        changeQuestion(jsonObj);
     }else if(jsonObj["hint"]=="changePassword"){//修改密码
-        changePasword(jsonObj);
         qDebug()<<"修改密码";
+        changePasword(jsonObj);
     }else if(jsonObj["hint"]=="changeSignature"){//修改个性签名
-        changeSignature(jsonObj);
         qDebug()<<"修改个性签名";
+        changeSignature(jsonObj);
+    }else if(jsonObj["hint"]=="talk"){//发送消息
+        qDebug()<<"收到消息";
+        talkMessage(jsonObj);
+    }else if(jsonObj["hint"]=="findMessage"){//查找消息
+        qDebug()<<"查找消息";
+        findMessage(jsonObj);
     }
 }
 
@@ -536,6 +542,93 @@ void ClientHander::changeSignature(QJsonObject &obj)
         return;
     }
     setStatusBar("您的个性签名已修改");
+}
+
+void ClientHander::talkMessage(QJsonObject &obj)
+{
+    QString sender=obj["sender"].toString();
+    QString receiver=obj["receiver"].toString();
+    QString content=obj["content"].toString();
+    QString img=obj["img"].toString();
+
+    QMutexLocker mLock(&mutex);//数据库锁
+    query.prepare("INSERT INTO messages(sender_id,receiver_id,messagetype,time,content,img)"
+                  " VALUES(:sender,:receiver,:type,CURRENT_TIMESTAMP,:content,:img)");
+    query.bindValue(":sender",sender);
+    query.bindValue(":receiver",receiver);
+    query.bindValue(":type","");
+    query.bindValue(":content",content);
+    query.bindValue(":img","img");
+
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }
+
+    obj=QJsonObject();
+    obj["hint"]="talkSuccessed";
+    obj["text"]=content;
+    obj["img"]=img;
+    obj["type"]="user";
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    qDebug()<<"消息已存储";
+
+    ClientHander* hander=server->contain_hash(receiver);
+    if(hander!=nullptr){
+        hander->setStatusBar(sender+"发送了消息");
+        msleep(150);
+        hander->sendFriendMsg(sender,content,img);
+    }
+}
+
+void ClientHander::findMessage(QJsonObject &obj)
+{
+    QMutexLocker mLock(&mutex);//数据库锁
+    query.prepare("SELECT sender_id,receiver_id,content,img,time FROM messages"
+                  " WHERE ((sender_id=:sender AND receiver_id=:receiver)"
+                  " OR (sender_id=:receiver AND receiver_id=:sender))"
+                  " ORDER BY time;");
+    query.bindValue(":sender",obj["sender"].toString());
+    query.bindValue(":receiver",obj["receiver"].toString());
+    if(!query.exec()){
+        qDebug()<<"sql语句运行失败"<<query.lastError().text();
+        return;
+    }
+    while(query.next()){
+        QString sender=query.value(0).toString();
+        QString receiver=query.value(1).toString();
+        QString content=query.value(2).toString();
+        QString img=query.value(3).toString();
+        jsonObj["hint"]="findMessageSuccessed";
+        jsonObj["sender"]=sender;
+        jsonObj["receiver"]=receiver;
+        jsonObj["text"]=content;
+        jsonObj["img"]=img;
+        jsonDoc=QJsonDocument(jsonObj);
+        array=jsonDoc.toJson();
+        socket->write(array);
+        socket->flush();
+        msleep(100);
+        qDebug()<<"查找聊天记录成功";
+    }
+}
+
+void ClientHander::sendFriendMsg(QString send,QString text,QString img)
+{
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="friendMessage";
+    jsonObj["sender"]=send;
+    jsonObj["text"]=text;
+    jsonObj["img"]=img;
+    jsonObj["type"]="_friend";
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    qDebug()<<"消息已转发";
 }
 
 void ClientHander::setStatusBar(QString str)

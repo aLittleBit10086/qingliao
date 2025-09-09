@@ -58,13 +58,13 @@ connectionPool::connectionPool()//构造
                    "`message_id` integer AUTO_INCREMENT PRIMARY KEY,"
                    "`sender_id` VARCHAR(20),"
                    "`receiver_id` VARCHAR(20),"
-                   "`context` longtext,"
-                   "`status` varchar(20),"
                    "`messagetype` varchar(20),"
-                   "`filename` varchar(20),"
                    "`time` timestamp,"
-                   "FOREIGN KEY(sender_id) REFERENCES Users(qq_number) ON DELETE CASCADE,"
-                   "FOREIGN KEY(receiver_id) REFERENCES Users(qq_number) ON DELETE CASCADE);"
+                   "`context` longtext,"
+                   "`filename` varchar(20),"
+                   "`img` BLOB"
+                   " FOREIGN KEY(sender_id) REFERENCES Users(qq_number) ON DELETE CASCADE,"
+                   " FOREIGN KEY(receiver_id) REFERENCES Users(qq_number) ON DELETE CASCADE);"
                    );
         if(query.lastError().isValid())
             qDebug()<<"Messages表出错:"<<query.lastError().text();

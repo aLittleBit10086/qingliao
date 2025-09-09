@@ -62,6 +62,12 @@ public:
 
     void changeSignature(QJsonObject& obj);//修改个性签名
 
+    void talkMessage(QJsonObject& obj);//存储聊天信息
+
+    void findMessage(QJsonObject& obj);//查找聊天信息
+
+    void sendFriendMsg(QString send,QString text,QString img);//转发朋友的消息
+
     void setStatusBar(QString str);//让客户端更新标签栏数据
 
     void kick(QString accont);//把用户挤下线
