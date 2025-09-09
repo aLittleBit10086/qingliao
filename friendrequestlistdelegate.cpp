@@ -10,6 +10,13 @@ friendRequestListDelegate::friendRequestListDelegate(QObject *parent)
 
 void friendRequestListDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
+    painter->save();
+    bool isHovered = option.state & QStyle::State_MouseOver;
+    if (isHovered) {
+        painter->fillRect(option.rect, QColor(255, 165, 0));
+    } else {
+        painter->fillRect(option.rect, QColor(214, 200, 207));
+    }
     QByteArray avator=index.data(friendRequestListModel::avatorRole).toByteArray();
     QString accont=index.data(friendRequestListModel::accontRole).toString();
     QDateTime time=index.data(friendRequestListModel::timeRole).toDateTime();
@@ -17,7 +24,6 @@ void friendRequestListDelegate::paint(QPainter *painter, const QStyleOptionViewI
     friendRequestMessage msg(avator,accont,time,"",nick);
     friendRequestUi ui(msg);
 
-    painter->save();
     painter->translate(option.rect.topLeft());
     ui.render(painter,QPoint(),QRegion(),QWidget::DrawChildren);
     painter->restore();

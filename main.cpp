@@ -12,5 +12,8 @@ int main(int argc, char *argv[])
     LogIn w2;//登录界面
     w2.show();
 
+    LogIn w3;//登录界面
+    w3.show();
+
     return a.exec();
 }

@@ -46,7 +46,7 @@
      <property name="styleSheet">
       <string notr="true">background-color:#D6C8CF;
 border:3px solid white;
-border-radius:20px;
+
 color:black;</string>
      </property>
     </widget>

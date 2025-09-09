@@ -15,6 +15,13 @@
 #include "friendrequest.h"
 #include "friendrequestdialog.h"
 #include <QPalette>
+#include <QBuffer>
+#include <QModelIndex>
+#include <QFileDialog>
+#include <QFile>
+
+class talkModel;
+class talkDelegate;
 
 namespace Ui {
 class kuaiLiaoWindow;
@@ -38,7 +45,10 @@ public:
 
     void searchSuccessed(QJsonObject& obj);//查找用户成功，设置添加好友界面的一些属性
 
-    void initFriends();
+    void initFriends();//查找好友
+
+    void friendMessage();//收到朋友消息
+
 private:
     Ui::kuaiLiaoWindow *ui;
 
@@ -54,8 +64,14 @@ private:
     friendRequestListModel* listFriendModel=nullptr;//朋友页面列表模型
     friendRequestListDelegate* listFriendDelegate=nullptr;//朋友页面列表代理
 
+    talkModel* talkmodel=nullptr;//聊天模型
+    talkDelegate* talkdelegate=nullptr;//聊天代理
+
     QLabel* statuInfo=nullptr;//状态栏消息
-    void setStatusBar(QString str);
+
+    void setStatusBar(QString str);//设置状态栏文字
+
+    QString currentFriend;
 protected:
     void paintEvent(QPaintEvent *event) override;
 private slots:
@@ -83,8 +99,18 @@ private slots:
 
     void on_btn_changePassword_clicked();//修改密码
 
+    void on_btn_changeSignature_clicked();//修改个性签名
 
-    void on_btn_changeSignature_clicked();
+    void talkSuccessed();//消息存储成功
+
+    void findMessageSuccessd();//查找聊天记录成功
+
+    void on_listFriendMessage_clicked(const QModelIndex &index);//聊天界面点击
+
+    void on_btn_talk_clicked();//发送聊天信息
+
+    void on_pushButton_clicked();//查看历史消息
+
 };
 
 

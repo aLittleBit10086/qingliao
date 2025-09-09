@@ -22,7 +22,11 @@ SOURCES += \
     login.cpp \
     main.cpp \
     register.cpp \
-    registersucess.cpp
+    registersucess.cpp \
+    talkdelegate.cpp \
+    talkmessage.cpp \
+    talkmodel.cpp \
+    talkui.cpp
 
 HEADERS += \
     changepassword.h \
@@ -37,7 +41,11 @@ HEADERS += \
     kuailiaowindow.h \
     login.h \
     register.h \
-    registersucess.h
+    registersucess.h \
+    talkdelegate.h \
+    talkmessage.h \
+    talkmodel.h \
+    talkui.h
 
 FORMS += \
     changepassword.ui \

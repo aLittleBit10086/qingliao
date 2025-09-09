@@ -1,11 +1,18 @@
 #include "kuailiaowindow.h"
 #include "ui_kuailiaowindow.h"
+
 #include "friendrequestmessage.h"
 #include "friendrequestlistmodel.h"
 #include "friendrequestlistdelegate.h"
+
 #include "changquestion.h"
 #include "changepassword.h"
 #include "changesignature.h"
+
+#include "talkdelegate.h"
+#include "talkmodel.h"
+#include "talkmessage.h"
+
 
 kuaiLiaoWindow::kuaiLiaoWindow(QString act,QTcpSocket* soc)
     : ui(new Ui::kuaiLiaoWindow)
@@ -27,6 +34,12 @@ kuaiLiaoWindow::kuaiLiaoWindow(QString act,QTcpSocket* soc)
     ui->listFriends->setItemDelegate(listFriendDelegate);
     ui->listFriendMessage->setModel(listFriendModel);
     ui->listFriendMessage->setItemDelegate(listFriendDelegate);
+
+    //设置聊天模型及代理
+    talkmodel=new talkModel(this);
+    talkdelegate=new talkDelegate(this);
+    ui->talkView->setModel(talkmodel);
+    ui->talkView->setItemDelegate(talkdelegate);
 
     //设置状态栏
     statuInfo=new QLabel(this);
@@ -136,6 +149,13 @@ void kuaiLiaoWindow::do_readyRead()
         ui->pushButton_refresh->click();
     }else if(jsonObj["hint"]=="setStatusBar"){//更新状态栏消息
         statuInfo->setText(jsonObj["statusData"].toString());
+    }else if(jsonObj["hint"]=="talkSuccessed"){//消息存储成功
+        talkSuccessed();
+    }else if(jsonObj["hint"]=="findMessageSuccessed"){//查找聊天记录成功
+        findMessageSuccessd();
+    }else if(jsonObj["hint"]=="friendMessage"){//收到朋友的消息
+        qDebug()<<"朋友消息";
+        friendMessage();
     }
 }
 
@@ -179,6 +199,37 @@ void kuaiLiaoWindow::initFriends()
     socket->flush();
     qDebug()<<"查找好友";
 }
+
+void kuaiLiaoWindow::friendMessage()
+{
+    //当前点击的用户需与发送的用户一直才可以更新数据
+    QString sender=jsonObj["sender"].toString();
+    if(sender!=currentFriend){
+        qDebug()<<sender;
+        qDebug()<<currentFriend;
+        return;
+    }
+    QString text=jsonObj["text"].toString();
+    QByteArray img=jsonObj["img"].toString().toUtf8();
+    img=QByteArray::fromBase64(img);
+    QByteArray ava=ui->listFriendMessage->currentIndex().data(friendRequestListModel::avatorRole).toByteArray();
+    QString typestr=jsonObj["type"].toString();
+    talkMessage::msgRoles t;
+    if(typestr=="user")
+        t=talkMessage::user;
+    else if(typestr=="_friend")
+        t=talkMessage::_friend;
+    else{
+        qDebug()<<"无类型";
+        return;
+    }
+    talkMessage msg(text,img,ava,t);
+    talkmodel->addMessage(msg);
+    qDebug()<<"朋友消息已更新";
+
+}
+
+
 
 void kuaiLiaoWindow::setStatusBar(QString str)
 {
@@ -257,7 +308,7 @@ void kuaiLiaoWindow::do_addFriend(QString receive)
 
 void kuaiLiaoWindow::on_pushButton_friendRequest_clicked()//好友申请界面
 {
-   ui->pushButton_friendRequest->setIcon(QIcon(":/pics/pictures/newFriend.png"));
+    ui->pushButton_friendRequest->setIcon(QIcon(":/pics/pictures/newFriend.png"));
     if(requestDialog!=nullptr){
         requestDialog->close();
         delete requestDialog;
@@ -350,6 +401,7 @@ void kuaiLiaoWindow::on_contact_deleteFriend_clicked()
     qDebug()<<"删除好友";
 
     ui->contact_deleteFriend->setEnabled(false);
+    ui->btn_talk->setEnabled(true);
 }
 
 
@@ -409,5 +461,114 @@ void kuaiLiaoWindow::on_btn_changeSignature_clicked()
         qDebug()<<"发送个性签名";
     });
     changeUi.exec();
+}
+
+void kuaiLiaoWindow::talkSuccessed()
+{
+    QString text=jsonObj["text"].toString();
+    QByteArray img=jsonObj["img"].toString().toUtf8();
+    img=QByteArray::fromBase64(img);
+
+    QByteArray ava="";
+    QBuffer buffer(&ava);
+    if(!buffer.open(QIODevice::WriteOnly)){
+        qDebug()<<"缓冲区打开失败"<<buffer.errorString();
+        return;
+    }
+    QPixmap pic=ui->avatar->pixmap();
+    pic.save(&buffer,"PNG",0);
+
+    QString typestr=jsonObj["type"].toString();
+    talkMessage::msgRoles t;
+    if(typestr=="user")
+        t=talkMessage::user;
+    else if(typestr=="_friend")
+        t=talkMessage::_friend;
+    else
+        return;
+    talkMessage msg(text,img,ava,t);
+    talkmodel->addMessage(msg);
+}
+
+void kuaiLiaoWindow::findMessageSuccessd()
+{
+    QString sender=jsonObj["sender"].toString();
+    QString text=jsonObj["text"].toString();
+    QByteArray img=jsonObj["img"].toString().toUtf8();
+    img=QByteArray::fromBase64(img);
+
+    QByteArray ava="";
+    talkMessage::msgRoles t;
+    if(sender==accont){
+        t=talkMessage::user;
+        QBuffer buffer(&ava);
+        if(!buffer.open(QIODevice::WriteOnly)){
+            qDebug()<<"缓冲区打开失败"<<buffer.errorString();
+            return;
+        }
+        QPixmap pic=ui->avatar->pixmap();
+        pic.save(&buffer,"PNG",0);
+    }else{
+        t=talkMessage::_friend;
+        QModelIndex index=ui->listFriendMessage->currentIndex();
+        ava=listFriendModel->data(index,friendRequestListModel::avatorRole).toByteArray();
+    }
+    talkMessage msg(text,img,ava,t);
+    talkmodel->addMessage(msg);
+}
+
+
+void kuaiLiaoWindow::on_listFriendMessage_clicked(const QModelIndex &index)
+{
+    ui->frame_2->setEnabled(true);
+    talkmodel->removeAllMessage();
+
+
+    QByteArray arr=index.data(friendRequestListModel::avatorRole).toByteArray();
+    QPixmap avator_talk;
+    avator_talk.loadFromData(arr);
+    QPalette plet;
+    plet.setBrush(QPalette::Window,QBrush(avator_talk.scaled(ui->talkView->width(),
+                                                              ui->talkView->height()) ));
+    ui->talkView->setPalette(plet);
+    ui->talkView->setAutoFillBackground(true);
+
+    currentFriend=index.data(friendRequestListModel::accontRole).toString();
+}
+
+
+void kuaiLiaoWindow::on_btn_talk_clicked()
+{
+    if(ui->lineEdit_msg->text().isEmpty()){
+        qDebug()<<"消息为空";
+        return;
+    }
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="talk";
+    jsonObj["sender"]=accont;
+    jsonObj["receiver"]=ui->listFriendMessage->currentIndex().data(friendRequestListModel::accontRole).toString();
+    jsonObj["content"]=ui->lineEdit_msg->text();
+    jsonObj["img"]="";
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    ui->lineEdit_msg->clear();
+    qDebug()<<"发送消息";
+}
+
+void kuaiLiaoWindow::on_pushButton_clicked()
+{
+    talkmodel->removeAllMessage();
+    jsonObj=QJsonObject();
+    jsonObj["hint"]="findMessage";
+    QModelIndex index=ui->listFriendMessage->currentIndex();
+    jsonObj["sender"]=accont;
+    jsonObj["receiver"]=listFriendModel->data(index,friendRequestListModel::accontRole).toString();
+    jsonDoc=QJsonDocument(jsonObj);
+    array=jsonDoc.toJson();
+    socket->write(array);
+    socket->flush();
+    qDebug()<<"查看历史消息";
 }
 
